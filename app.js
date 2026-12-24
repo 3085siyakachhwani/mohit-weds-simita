@@ -16,7 +16,7 @@ const T={
  intro:box('tIntro','',`<img class="r" src="images/logo.png" alt="SM">${TAG}${RULE}${L('script t',C.countdown.title)}<div class="r cd"></div>${L('d caps',C.dates)}`),
  ganesh:box('tGanesh','cloth',`<img id="gan" class="r" src="images/wc-gan.webp" alt="Shri Ganesh"><div class="gs">${C.godNames.map(x=>L('g',x)).join('')}</div>${RULE}<div class="r sh">${C.shloka.map(esc).join('<br>')}</div>${RULE}${L('mean',C.shlokaMeaning)}`),
  invite:box('tInvite','cloth',L('top caps',C.inviteTop)+L('big',C.groom)+`<p class="r par">${C.groomParents.map(esc).join('<br>')}</p>`+L('script with','weds')+L('big',C.bride)+`<p class="r par">${C.brideParents.map(esc).join('<br>')}</p>`+TAG),
- bless:box('tBless','page',L('script bt',C.blessingsTitle)+C.blessings.map(g=>`<p class="r n">${g.map(esc).join('<br>')}</p>`).join('')+RULE+L('big rs',C.rsvpTitle)+C.rsvp.map(x=>L('fr',x)).join('')+L('city',C.rsvpCity)+RULE+L('script bt',C.specialTitle)+C.special.map(x=>L('sp',x)).join('')),
+ bless:box('tBless','page',`<div class="sec">${L('script bt',C.blessingsTitle)+C.blessings.flat().map(x=>L('nm',x)).join('')}</div>${RULE}<div class="sec">${L('big rs',C.rsvpTitle)+C.rsvp.map(x=>L('nm',x)).join('')+L('city',C.rsvpCity)}</div>${RULE}<div class="sec">${L('script bt',C.specialTitle)+C.special.map(x=>L('nm',x)).join('')}</div>`),
  end:box('tEnd','',L('aw caps',C.awaiting)+L('fm',C.families)+TAG+L('d caps',C.dates)+RULE+L('caps v','Venue')+L('big vn',C.venue)+`<div class="r btns">${mapBtn}<button class="btn" id="again">Watch again</button></div><div class="r credit"><span>${esc(C.credit.top)}</span><img src="${C.credit.logo}" alt="3085 designs"><span>${esc(C.credit.name)}</span><span class="ctc"><a href="tel:${esc(C.credit.phone.replace(/\s/g,''))}">${esc(C.credit.phone)}</a><a href="mailto:${esc(C.credit.email)}">${esc(C.credit.email)}</a></span></div>`)
 };
 C.events.forEach((e,i)=>T['ev'+i]=box('ev'+i,'ev'+(e.night?' night':''),`<div class="hd">${L('script',e.title)}${e.line?L('ln',e.line):''}${e.note?L('note',e.note):''}</div><div class="ft"><div class="r card"><div class="date"><span>${e.day}</span><b>${e.dd}</b><span>${e.month}</span></div><div class="cols"><div><i>Time</i><strong>${e.time}</strong></div><div><i>Venue</i><strong>${esc(C.venue)}</strong></div></div>${e.theme?`<p class="th"><i>Theme</i><span>${esc(e.theme)}</span></p>`:''}${e.after?`<p class="th"><span>${esc(e.after)}</span></p>`:''}</div><div class="r btns"><button class="btn" data-cal="${i}">Add to calendar</button>${mapBtn}</div></div>`));
@@ -32,9 +32,9 @@ const I={},P='images/wc-';
 async function pic(src){const im=new Image();im.src=src;await im.decode();return im}
 const FILES={haveli:'images/haveli.jpg'};
 for(const k of ['street','road','temple','hast'])FILES[k]=P+k+'.jpg';
-for(const k of ['door0','door2','door4','rosette','cloth','rod','fringe','auto','car','crest','rec','u0','u1','u2','u3'])FILES[k]=P+k+'.webp';
+for(const k of ['door0','door2','door4','rosette','cloth','rod','fringe','auto','car','crest','rec','ladi','u0','u1','u2','u3'])FILES[k]=P+k+'.webp';
 C.events.forEach((e,i)=>FILES['p'+i]=e.photo);
-const load=()=>Promise.all(Object.entries(FILES).map(async([k,f])=>{let im=await pic(f);/* unpack event photos now, so their first appearance is smooth */if(/^p\d/.test(k)&&window.createImageBitmap)im=await createImageBitmap(im).catch(()=>im);I[k]=im}));
+const load=()=>Promise.all(Object.entries(FILES).map(async([k,f])=>{let im=await pic(f);/* unpack event photos now, so their first appearance is smooth */if(/^p\d|ladi/.test(k)&&window.createImageBitmap)im=await createImageBitmap(im).catch(()=>im);I[k]=im}));
 /* ---------- drawing helpers ---------- */
 const cam={x:380,y:500,s:1};let from={...cam};
 const base=()=>H/1000,world=()=>{const hv=H/2/cam.s,y=clamp(cam.y,hv,1000-hv),x=clamp(cam.x,W/2/cam.s,SW-W/2/cam.s);return{x,y}};
@@ -47,10 +47,9 @@ const cover=(im,x,y,w,h,z=1)=>{const k=Math.max(w/im.width,h/im.height)*z,a=im.w
 const FIT={4:{w:1.02,h:.42,b:.65}};
 let act=-1,shown=1; /* 0 = hidden, 1 = the picture is fully revealed */
 const glow=(x,y,r,col,a)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(1,`rgba(${col},0)`);c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
-{const cv=document.createElement('canvas');cv.width=44;cv.height=1200;const g=cv.getContext('2d');for(let i=0;i<48;i++){const rose=i%6===5;g.save();g.translate(22,14+i*25);g.rotate(i);for(let p=0;p<7;p++){g.rotate(.8976);g.fillStyle=rose?'#d9657f':p%2?'#fffdf6':'#f3e9d6';g.strokeStyle=rose?'#a63a56':'#d9c8a6';g.lineWidth=.8;g.beginPath();g.ellipse(0,-8,5.4,8.6,0,0,7);g.fill();g.stroke()}g.fillStyle=rose?'#f7c3cd':'#efc466';g.beginPath();g.arc(0,0,3.6,0,7);g.fill();g.restore()};createImageBitmap(cv).then(b=>strandArt=b)}
 {const cv=document.createElement('canvas');cv.width=256;cv.height=16;const g=cv.getContext('2d'),q=g.createLinearGradient(0,0,256,0);[[0,'255,249,238,.92'],[.22,'243,228,202,.9'],[.45,'255,248,234,.88'],[.68,'244,230,206,.92'],[1,'250,238,216,.95']].forEach(a=>q.addColorStop(a[0],`rgba(${a[1]})`));g.fillStyle=q;g.fillRect(0,0,256,16);createImageBitmap(cv).then(b=>clothArt=b)}
 /* what hides each picture and how it moves away; k goes 0 → 1 */
-let strandArt,clothArt;const ease=k=>(1-Math.cos(k*Math.PI))/2,roll=k=>ease(seg(k,.12,.97));
+let clothArt;const ease=k=>(1-Math.cos(k*Math.PI))/2,roll=k=>ease(seg(k,.12,.97));
 const REVEAL=[
  /* carnival: spinning umbrellas roll aside; two stay at the top corners */
  (x,y,w,h,k,time)=>{[[.5,.5,.86,-1.1,.2,0],[.12,.30,.74,-1,-.1,1],[.9,.28,.74,1,-.1,2],[.1,.72,.8,-1,.25,3],[.92,.74,.8,1,.25,0],[.5,.95,.8,.3,1,1],[.52,.06,.78,.2,-1,3]].forEach(([px,py,d,dx,dy,n],i)=>{const e=io(seg(k,.05+i%3*.09,.72+i%3*.09)),D=Math.max(w,h*.52)*d;if(e>=1)return;c.save();c.translate(x+w*(px+dx*e*1.25),y+h*(py+dy*e*.9));c.rotate(time*.9*(i%2?-1:1)+e*4*(dx<0?-1:1));c.drawImage(I['u'+n],-D/2,-D/2,D,D);c.restore()});
@@ -62,13 +61,13 @@ const REVEAL=[
   /* notes and gold sparks rise from where they part */
   for(let j=0;j<16;j++){const q=seg(k,.18+j*.022,.62+j*.022);if(q<=0||q>=1)continue;const sd=j%2?1:-1,X=x+w*(.5+sd*(.05+((j*37)%40)/100)*out(q)),Y=cy+h*(.16-.42*q-((j*53)%20)/200),z=w*(.022+((j*7)%5)*.004);c.globalAlpha=Math.sin(q*Math.PI);c.fillStyle=c.strokeStyle='#f3cf79';c.save();c.translate(X,Y);
    if(j%3){c.beginPath();for(let v=0;v<8;v++){const a=v*.7854,l=v%2?z*.16:z*.8;c.lineTo(Math.cos(a)*l,Math.sin(a)*l)}c.fill()}else{c.rotate(Math.sin(q*6+j)*.2);c.lineWidth=z*.16;c.beginPath();c.ellipse(0,0,z*.5,z*.36,-.4,0,7);c.fill();c.beginPath();c.moveTo(z*.45,-z*.1);c.lineTo(z*.45,-z*1.9);c.quadraticCurveTo(z*.6,-z*1.2,z*1.2,-z*1);c.stroke()}c.restore();c.globalAlpha=1}},
- /* dikh: a few flower strings on sheer ivory cloth, drawn apart like curtains.
-    each string follows a little after the one nearer the middle, and its foot trails behind its top */
- (x,y,w,h,k)=>{if(k>=1)return;if(!strandArt)return;
-  const N=4,sw=w*.075,pos=(u,q)=>.5*(1-u)*(1-ease(clamp(q)))-.12*ease(clamp(q)); /* distance from the side edge, share of width */
-  for(const s of[-1,1]){const X=f=>s<0?x+w*f:x+w*(1-f),tp=pos(0,k*1.12),ft=pos(0,k*1.12-.09);
+ /* dikh: a full curtain of rose garlands (three painted strands side by side in one picture), drawn apart from the middle.
+    each garland follows a little after the one nearer the middle, and its foot trails behind its top */
+ (x,y,w,h,k)=>{const im=I.ladi;if(k>=1||!im)return;
+  const iw=im.width/3,sw=h*1.06*iw/im.height,N=Math.ceil(w*.5/(sw*.62)),step=.5/N,edge=.5*sw/w+.03,pos=(f,q)=>{const e=ease(clamp(q));return f*(1-e)-edge*e}; /* distance from the side edge, share of width */
+  for(const s of[-1,1]){const X=f=>s<0?x+w*f:x+w*(1-f),tp=pos(.5,k*1.2),ft=pos(.5,k*1.2-.08);
    if(clothArt){c.save();c.translate(X(tp),y);c.transform(1,0,(X(ft)-X(tp))/h,1,0,0);c.scale(s,1);c.drawImage(clothArt,0,0,w*.64,h);c.restore()}
-   for(let i=N-1;i>=0;i--){const u=i/N*.95,q=k*1.12-i*.02,a=pos(u,q),b=pos(u,q-.09);c.save();c.translate(X(a),y);c.transform(1,0,(X(b)-X(a))/h,1,0,0);c.drawImage(strandArt,-sw/2,-h*.02,sw,h*1.06);c.restore()}}},
+   for(let i=N-1;i>=0;i--){const f=.5-(i+.42)*step,q=k*1.2-i*.02,a=pos(f,q),b=pos(f,q-.08);c.save();c.translate(X(a),y);c.transform(1,0,(X(b)-X(a))/h,1,0,0);c.scale(i%2?-1:1,1);c.drawImage(im,((i+(s>0?1:0))%3)*iw,0,iw,im.height,-sw/2,-h*(.02+((i+(s>0?1:0))%2)*.03),sw,h*1.06);c.restore()}}},
  /* baraat: fireworks open the night */
  (x,y,w,h,k)=>{const a=1-io(seg(k,.3,.85));if(a>0){c.fillStyle=`rgba(20,5,16,${a})`;c.fillRect(x,y,w,h)}c.globalCompositeOperation='lighter';[[.2,.25,0,'255,196,90'],[.82,.2,.2,'255,120,110'],[.86,.46,.42,'255,214,120']].forEach(([px,py,s,col],b)=>{const q=seg(k,s,s+.58),on=1-q**4;if(q<=0||q>=1)return;const R=w*.34*out(q),X=x+w*px,Y=y+h*py;glow(X,Y,w*.42,col,.4*(1-q));for(let i=0;i<44;i++){const an=i*.1428+b,l=R*(.55+.45*Math.abs(Math.sin(i*12.99+b))),dr=q*q*h*.05,p=f=>[X+Math.cos(an)*l*f,Y+Math.sin(an)*l*f+dr*f*f],A=p(.45),B=p(1),g=c.createLinearGradient(...A,...B);g.addColorStop(0,`rgba(${col},0)`);g.addColorStop(1,`rgba(${col},${on})`);c.strokeStyle=g;c.lineWidth=w*.0046;c.beginPath();c.moveTo(...A);c.lineTo(...B);c.stroke();c.fillStyle=`rgba(255,245,215,${on*(.75+.25*Math.sin(i*7+q*20))})`;c.beginPath();c.arc(B[0],B[1],w*.0048,0,7);c.fill()}});c.globalCompositeOperation='source-over'},
  /* hastmelap: nothing in the way, the doors simply open on it */
@@ -76,7 +75,7 @@ const REVEAL=[
 ];
 /* while the dikh curtain is still closed nothing in it moves, so it is drawn once and reused */
 let still;
-function painting(i,x,y,w,h,time){if(i===2&&act===2&&shown===0&&strandArt&&clothArt){const key=W+'x'+H+'x'+D;if(!still||still.key!==key){const main=c,cv=document.createElement('canvas');cv.width=W*D;cv.height=H*D;c=cv.getContext('2d');c.imageSmoothingQuality='high';c.scale(D,D);paintEvent(i,0,0,W,H,time);c=main;still={key,cv}}c.drawImage(still.cv,x,y,w,h);return}paintEvent(i,x,y,w,h,time)}
+function painting(i,x,y,w,h,time){if(i===2&&act===2&&shown===0&&I.ladi&&clothArt){const key=W+'x'+H+'x'+D;if(!still||still.key!==key){const main=c,cv=document.createElement('canvas');cv.width=W*D;cv.height=H*D;c=cv.getContext('2d');c.imageSmoothingQuality='high';c.scale(D,D);paintEvent(i,0,0,W,H,time);c=main;still={key,cv};createImageBitmap(cv).then(b=>{if(still.key===key)still.cv=b})}c.drawImage(still.cv,x,y,w,h);return}paintEvent(i,x,y,w,h,time)}
 function paintEvent(i,x,y,w,h,time){const im=I['p'+i],e=C.events[i],q=FIT[i],n=e.night,col=n?(i===4?'74,28,48':i===1?'30,25,32':'32,8,24'):'255,246,230',k1=i===act?shown:1;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
  const zoom=i===1||i===4?1:1+.07*(1-out(seg(k1,.2,1)));
  if(e.head){const k=Math.max(w/im.width,(.69-e.at)*h/(im.height*(1-e.head)))*zoom,a=im.width*k,b=im.height*k,ty=y+e.at*h-e.head*b;c.fillStyle=`rgb(${col})`;c.fillRect(x,y,w,h);const part=i===1&&k1<1;if(part){cover(I.haveli,x,y,w,h,1.02);c.globalCompositeOperation='multiply';c.fillStyle='#4a4378';c.fillRect(x,y,w,h);c.globalCompositeOperation='source-over';const o=roll(k1)*1.05;c.save();c.beginPath();c.rect(x+w*(.5-o),y,w*2*o,h);c.clip();c.fillStyle=`rgb(${col})`;c.fillRect(x,y,w,h)}
@@ -139,7 +138,7 @@ const S=[
  {n:'invite',at:2.2,dur:15,draw(t,time){travel(clothCam(),t,1.6);closeAll(t);street(time);cloth(t<.9?1-io(seg(t,0,.85)):io(seg(t,.95,2.2)),time);fall('rose',DT,time)}},
  ...C.events.map((e,i)=>({n:'ev'+i,at:6.9,dur:17,ev:i,draw(t,time){const a=near(i),b=zoomed(i);shown=1;closeAll(t,i);open[i]=io(seg(t,2.3,3.7));act=i;const rv=i===4?1:i===1?seg(t,4.5,7.4):i===2?seg(t,5,8.2):seg(t,4.7,7.3);if(t>=.8)shown=rv;
    if(t<3.1)travel(a,t,2.5);else{const z=io(seg(t,3.1,5));go(a,b,z);cam.x=lerp(a.x,b.x,z);const m=(1/a.s-1/cam.s)/(1/a.s-1/b.s);cam.y=lerp(a.y,b.y,clamp(m))}
-   if(t<5){street(time);if(i===0&&t<2)cloth(1,time);const f=seg(t,4.4,4.95);if(f>0){screen();c.globalAlpha=f;painting(i,0,0,W,H,time);c.globalAlpha=1}}else{screen();painting(i,0,0,W,H,time)}
+   if(t<5){if(!(i===2&&t>4.4&&open[i]>=1&&W/cam.s<=inner(OPS[i]).w))street(time);if(i===0&&t<2)cloth(1,time);const f=seg(t,4.4,4.95);if(f>0){screen();c.globalAlpha=f;painting(i,0,0,W,H,time);c.globalAlpha=1}}else{screen();painting(i,0,0,W,H,time)}
    if(t<.8&&prevEv>=0&&prevEv!==i){screen();shown=1;c.globalAlpha=1-t/.8;painting(prevEv,0,0,W,H,time);c.globalAlpha=1}
    fall(e.fx,DT,time,true)}})),
  {n:'bless',at:1.5,dur:17,draw(t,time){screen();const im=I.road,w=W*1.06;for(let y=(t*10)%w-w;y<H;y+=w)c.drawImage(im,(W-w)/2,y,w,w+1);
