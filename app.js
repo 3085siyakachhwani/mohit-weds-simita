@@ -32,9 +32,9 @@ const I={},P='images/wc-';
 async function pic(src){const im=new Image();im.src=src;await im.decode();return im}
 const FILES={haveli:'images/haveli.jpg'};
 for(const k of ['street','road','temple','hast'])FILES[k]=P+k+'.jpg';
-for(const k of ['door0','door2','door4','rosette','cloth','rod','fringe','auto','car','crest','rec','ladi','u0','u1','u2','u3'])FILES[k]=P+k+'.webp';
+for(const k of ['door0','door2','door4','rosette','cloth','rod','fringe','auto','car','crest','rec','mala','toran','u0','u1','u2','u3'])FILES[k]=P+k+'.webp';
 C.events.forEach((e,i)=>FILES['p'+i]=e.photo);
-const load=()=>Promise.all(Object.entries(FILES).map(async([k,f])=>{let im=await pic(f);/* unpack event photos now, so their first appearance is smooth */if(/^p\d|ladi/.test(k)&&window.createImageBitmap)im=await createImageBitmap(im).catch(()=>im);I[k]=im}));
+const load=()=>Promise.all(Object.entries(FILES).map(async([k,f])=>{let im=await pic(f);/* unpack event photos now, so their first appearance is smooth */if(/^p\d|mala|toran/.test(k)&&window.createImageBitmap)im=await createImageBitmap(im).catch(()=>im);I[k]=im}));
 /* ---------- drawing helpers ---------- */
 const cam={x:380,y:500,s:1};let from={...cam};
 const base=()=>H/1000,world=()=>{const hv=H/2/cam.s,y=clamp(cam.y,hv,1000-hv),x=clamp(cam.x,W/2/cam.s,SW-W/2/cam.s);return{x,y}};
@@ -47,7 +47,7 @@ const cover=(im,x,y,w,h,z=1)=>{const k=Math.max(w/im.width,h/im.height)*z,a=im.w
 const FIT={4:{w:1.02,h:.42,b:.65}};
 let act=-1,shown=1; /* 0 = hidden, 1 = the picture is fully revealed */
 const glow=(x,y,r,col,a)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(1,`rgba(${col},0)`);c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
-{const cv=document.createElement('canvas');cv.width=256;cv.height=16;const g=cv.getContext('2d'),q=g.createLinearGradient(0,0,256,0);[[0,'255,249,238,.92'],[.22,'243,228,202,.9'],[.45,'255,248,234,.88'],[.68,'244,230,206,.92'],[1,'250,238,216,.95']].forEach(a=>q.addColorStop(a[0],`rgba(${a[1]})`));g.fillStyle=q;g.fillRect(0,0,256,16);createImageBitmap(cv).then(b=>clothArt=b)}
+{const cv=document.createElement('canvas');cv.width=256;cv.height=16;const g=cv.getContext('2d'),q=g.createLinearGradient(0,0,256,0);[[0,'240,224,194,1'],[.06,'255,249,236,1'],[.2,'246,233,207,1'],[.33,'255,250,238,1'],[.5,'244,230,203,1'],[.64,'255,249,236,1'],[.8,'245,231,206,1'],[1,'253,244,226,1']].forEach(a=>q.addColorStop(a[0],`rgba(${a[1]})`));g.fillStyle=q;g.fillRect(0,0,256,16);createImageBitmap(cv).then(b=>clothArt=b)}
 /* what hides each picture and how it moves away; k goes 0 → 1 */
 let clothArt;const ease=k=>(1-Math.cos(k*Math.PI))/2,roll=k=>ease(seg(k,.12,.97));
 const REVEAL=[
@@ -61,13 +61,16 @@ const REVEAL=[
   /* notes and gold sparks rise from where they part */
   for(let j=0;j<16;j++){const q=seg(k,.18+j*.022,.62+j*.022);if(q<=0||q>=1)continue;const sd=j%2?1:-1,X=x+w*(.5+sd*(.05+((j*37)%40)/100)*out(q)),Y=cy+h*(.16-.42*q-((j*53)%20)/200),z=w*(.022+((j*7)%5)*.004);c.globalAlpha=Math.sin(q*Math.PI);c.fillStyle=c.strokeStyle='#f3cf79';c.save();c.translate(X,Y);
    if(j%3){c.beginPath();for(let v=0;v<8;v++){const a=v*.7854,l=v%2?z*.16:z*.8;c.lineTo(Math.cos(a)*l,Math.sin(a)*l)}c.fill()}else{c.rotate(Math.sin(q*6+j)*.2);c.lineWidth=z*.16;c.beginPath();c.ellipse(0,0,z*.5,z*.36,-.4,0,7);c.fill();c.beginPath();c.moveTo(z*.45,-z*.1);c.lineTo(z*.45,-z*1.9);c.quadraticCurveTo(z*.6,-z*1.2,z*1.2,-z*1);c.stroke()}c.restore();c.globalAlpha=1}},
- /* dikh: a full curtain of rose garlands (three painted strands side by side in one picture), drawn apart from the middle.
-    each garland follows a little after the one nearer the middle, and its foot trails behind its top */
- (x,y,w,h,k)=>{const im=I.ladi;if(k>=1||!im)return;
-  const iw=im.width/3,sw=h*1.06*iw/im.height,N=Math.ceil(w*.5/(sw*.62)),step=.5/N,edge=.5*sw/w+.03,pos=(f,q)=>{const e=ease(clamp(q));return f*(1-e)-edge*e}; /* distance from the side edge, share of width */
+ /* dikh: marigold strings, jasmine, lotus buds and bells hanging in front of ivory cloth, drawn apart from the middle.
+    five painted strings side by side in one picture; each follows a little after the one nearer the middle, and its foot trails behind its top */
+ (x,y,w,h,k)=>{const im=I.mala;if(k>=1||!im)return;
+  const iw=im.width/5,sw=h*1.06*iw/im.height,N=Math.round(w*.5/(sw*.6)),step=.5/N,edge=.5*sw/w+.03,pos=(f,q)=>{const e=ease(clamp(q));return f*(1-e)-edge*e}; /* distance from the side edge, share of width */
   for(const s of[-1,1]){const X=f=>s<0?x+w*f:x+w*(1-f),tp=pos(.5,k*1.2),ft=pos(.5,k*1.2-.08);
    if(clothArt){c.save();c.translate(X(tp),y);c.transform(1,0,(X(ft)-X(tp))/h,1,0,0);c.scale(s,1);c.drawImage(clothArt,0,0,w*.64,h);c.restore()}
-   for(let i=N-1;i>=0;i--){const f=.5-(i+.42)*step,q=k*1.2-i*.02,a=pos(f,q),b=pos(f,q-.08);c.save();c.translate(X(a),y);c.transform(1,0,(X(b)-X(a))/h,1,0,0);c.scale(i%2?-1:1,1);c.drawImage(im,((i+(s>0?1:0))%3)*iw,0,iw,im.height,-sw/2,-h*(.02+((i+(s>0?1:0))%2)*.03),sw,h*1.06);c.restore()}}},
+   const hang=(kind,f,up,i)=>{const q=k*1.2-i*.02,a=pos(f,q),b=pos(f,q-.08);c.save();c.translate(X(a),y);c.transform(1,0,(X(b)-X(a))/h,1,0,0);c.drawImage(im,kind*iw,0,iw,im.height,-sw/2,-h*up,sw,h*1.06);c.restore()};
+   for(let i=N-1;i>=0;i--)hang(i%2?1:2,.5-(i+1.08)*step,[.1,.02,.2,.06][i%4],i); /* full strings behind */
+   for(let i=N-1;i>=0;i--)hang([0,4,3,1,0,2,3][i%7],.5-(i+.58)*step,[.14,.46,.3,.58,.22,.5,.38][i%7],i); /* shorter ones in front, ending at different heights */
+   const tw=w*.68,th=tw*I.toran.height/I.toran.width;c.save();c.translate(X(tp),y);c.scale(s,1);c.drawImage(I.toran,0,-h*.012,tw,th);c.restore()}},
  /* baraat: fireworks open the night */
  (x,y,w,h,k)=>{const a=1-io(seg(k,.3,.85));if(a>0){c.fillStyle=`rgba(20,5,16,${a})`;c.fillRect(x,y,w,h)}c.globalCompositeOperation='lighter';[[.2,.25,0,'255,196,90'],[.82,.2,.2,'255,120,110'],[.86,.46,.42,'255,214,120']].forEach(([px,py,s,col],b)=>{const q=seg(k,s,s+.58),on=1-q**4;if(q<=0||q>=1)return;const R=w*.34*out(q),X=x+w*px,Y=y+h*py;glow(X,Y,w*.42,col,.4*(1-q));for(let i=0;i<44;i++){const an=i*.1428+b,l=R*(.55+.45*Math.abs(Math.sin(i*12.99+b))),dr=q*q*h*.05,p=f=>[X+Math.cos(an)*l*f,Y+Math.sin(an)*l*f+dr*f*f],A=p(.45),B=p(1),g=c.createLinearGradient(...A,...B);g.addColorStop(0,`rgba(${col},0)`);g.addColorStop(1,`rgba(${col},${on})`);c.strokeStyle=g;c.lineWidth=w*.0046;c.beginPath();c.moveTo(...A);c.lineTo(...B);c.stroke();c.fillStyle=`rgba(255,245,215,${on*(.75+.25*Math.sin(i*7+q*20))})`;c.beginPath();c.arc(B[0],B[1],w*.0048,0,7);c.fill()}});c.globalCompositeOperation='source-over'},
  /* hastmelap: nothing in the way, the doors simply open on it */
@@ -75,7 +78,7 @@ const REVEAL=[
 ];
 /* while the dikh curtain is still closed nothing in it moves, so it is drawn once and reused */
 let still;
-function painting(i,x,y,w,h,time){if(i===2&&act===2&&shown===0&&I.ladi&&clothArt){const key=W+'x'+H+'x'+D;if(!still||still.key!==key){const main=c,cv=document.createElement('canvas');cv.width=W*D;cv.height=H*D;c=cv.getContext('2d');c.imageSmoothingQuality='high';c.scale(D,D);paintEvent(i,0,0,W,H,time);c=main;still={key,cv};createImageBitmap(cv).then(b=>{if(still.key===key)still.cv=b})}c.drawImage(still.cv,x,y,w,h);return}paintEvent(i,x,y,w,h,time)}
+function painting(i,x,y,w,h,time){if(i===2&&act===2&&shown===0&&I.mala&&clothArt){const key=W+'x'+H+'x'+D;if(!still||still.key!==key){const main=c,cv=document.createElement('canvas');cv.width=W*D;cv.height=H*D;c=cv.getContext('2d');c.imageSmoothingQuality='high';c.scale(D,D);paintEvent(i,0,0,W,H,time);c=main;still={key,cv};createImageBitmap(cv).then(b=>{if(still.key===key)still.cv=b})}c.drawImage(still.cv,x,y,w,h);return}paintEvent(i,x,y,w,h,time)}
 function paintEvent(i,x,y,w,h,time){const im=I['p'+i],e=C.events[i],q=FIT[i],n=e.night,col=n?(i===4?'74,28,48':i===1?'30,25,32':'32,8,24'):'255,246,230',k1=i===act?shown:1;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
  const zoom=i===1||i===4?1:1+.07*(1-out(seg(k1,.2,1)));
  if(e.head){const k=Math.max(w/im.width,(.69-e.at)*h/(im.height*(1-e.head)))*zoom,a=im.width*k,b=im.height*k,ty=y+e.at*h-e.head*b;c.fillStyle=`rgb(${col})`;c.fillRect(x,y,w,h);const part=i===1&&k1<1;if(part){cover(I.haveli,x,y,w,h,1.02);c.globalCompositeOperation='multiply';c.fillStyle='#4a4378';c.fillRect(x,y,w,h);c.globalCompositeOperation='source-over';const o=roll(k1)*1.05;c.save();c.beginPath();c.rect(x+w*(.5-o),y,w*2*o,h);c.clip();c.fillStyle=`rgb(${col})`;c.fillRect(x,y,w,h)}
