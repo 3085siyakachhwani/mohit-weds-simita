@@ -32,9 +32,9 @@ const I={},P='images/wc-';
 async function pic(src){const im=new Image();im.src=src;await im.decode();return im}
 const FILES={haveli:'images/haveli.jpg'};
 for(const k of ['street','road','temple','hast'])FILES[k]=P+k+'.jpg';
-for(const k of ['door0','door2','door4','rosette','cloth','rod','fringe','auto','car','crest','rec','latkan','ltop','u0','u1','u2','u3'])FILES[k]=P+k+'.webp';
+for(const k of ['door0','door2','door4','rosette','cloth','rod','fringe','auto','car','crest','rec','dikhl','dikhr','u0','u1','u2','u3'])FILES[k]=P+k+'.webp';
 C.events.forEach((e,i)=>FILES['p'+i]=e.photo);
-const load=()=>Promise.all(Object.entries(FILES).map(async([k,f])=>{let im=await pic(f);/* unpack event photos now, so their first appearance is smooth */if(/^p\d|latkan|ltop/.test(k)&&window.createImageBitmap)im=await createImageBitmap(im).catch(()=>im);I[k]=im}));
+const load=()=>Promise.all(Object.entries(FILES).map(async([k,f])=>{let im=await pic(f);/* unpack event photos now, so their first appearance is smooth */if(/^p\d|dikhl|dikhr/.test(k)&&window.createImageBitmap)im=await createImageBitmap(im).catch(()=>im);I[k]=im}));
 /* ---------- drawing helpers ---------- */
 const cam={x:380,y:500,s:1};let from={...cam};
 const base=()=>H/1000,world=()=>{const hv=H/2/cam.s,y=clamp(cam.y,hv,1000-hv),x=clamp(cam.x,W/2/cam.s,SW-W/2/cam.s);return{x,y}};
@@ -47,9 +47,8 @@ const cover=(im,x,y,w,h,z=1)=>{const k=Math.max(w/im.width,h/im.height)*z,a=im.w
 const FIT={4:{w:1.02,h:.42,b:.65}};
 let act=-1,shown=1; /* 0 = hidden, 1 = the picture is fully revealed */
 const glow=(x,y,r,col,a)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(1,`rgba(${col},0)`);c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
-{const cv=document.createElement('canvas');cv.width=256;cv.height=16;const g=cv.getContext('2d'),q=g.createLinearGradient(0,0,256,0);[[0,'240,224,194,1'],[.06,'255,249,236,1'],[.2,'246,233,207,1'],[.33,'255,250,238,1'],[.5,'244,230,203,1'],[.64,'255,249,236,1'],[.8,'245,231,206,1'],[1,'253,244,226,1']].forEach(a=>q.addColorStop(a[0],`rgba(${a[1]})`));g.fillStyle=q;g.fillRect(0,0,256,16);createImageBitmap(cv).then(b=>clothArt=b)}
 /* what hides each picture and how it moves away; k goes 0 → 1 */
-let clothArt;const ease=k=>(1-Math.cos(k*Math.PI))/2,roll=k=>ease(seg(k,.12,.97));
+const ease=k=>(1-Math.cos(k*Math.PI))/2,roll=k=>ease(seg(k,.12,.97));
 const REVEAL=[
  /* carnival: spinning umbrellas roll aside; two stay at the top corners */
  (x,y,w,h,k,time)=>{[[.5,.5,.86,-1.1,.2,0],[.12,.30,.74,-1,-.1,1],[.9,.28,.74,1,-.1,2],[.1,.72,.8,-1,.25,3],[.92,.74,.8,1,.25,0],[.5,.95,.8,.3,1,1],[.52,.06,.78,.2,-1,3]].forEach(([px,py,d,dx,dy,n],i)=>{const e=io(seg(k,.05+i%3*.09,.72+i%3*.09)),D=Math.max(w,h*.52)*d;if(e>=1)return;c.save();c.translate(x+w*(px+dx*e*1.25),y+h*(py+dy*e*.9));c.rotate(time*.9*(i%2?-1:1)+e*4*(dx<0?-1:1));c.drawImage(I['u'+n],-D/2,-D/2,D,D);c.restore()});
@@ -61,19 +60,13 @@ const REVEAL=[
   /* notes and gold sparks rise from where they part */
   for(let j=0;j<16;j++){const q=seg(k,.18+j*.022,.62+j*.022);if(q<=0||q>=1)continue;const sd=j%2?1:-1,X=x+w*(.5+sd*(.05+((j*37)%40)/100)*out(q)),Y=cy+h*(.16-.42*q-((j*53)%20)/200),z=w*(.022+((j*7)%5)*.004);c.globalAlpha=Math.sin(q*Math.PI);c.fillStyle=c.strokeStyle='#f3cf79';c.save();c.translate(X,Y);
    if(j%3){c.beginPath();for(let v=0;v<8;v++){const a=v*.7854,l=v%2?z*.16:z*.8;c.lineTo(Math.cos(a)*l,Math.sin(a)*l)}c.fill()}else{c.rotate(Math.sin(q*6+j)*.2);c.lineWidth=z*.16;c.beginPath();c.ellipse(0,0,z*.5,z*.36,-.4,0,7);c.fill();c.beginPath();c.moveTo(z*.45,-z*.1);c.lineTo(z*.45,-z*1.9);c.quadraticCurveTo(z*.6,-z*1.2,z*1.2,-z*1);c.stroke()}c.restore();c.globalAlpha=1}},
- /* dikh: jasmine strings with lotus buds, gold strings and yarn tassels hanging in front of ivory cloth, drawn apart from the middle.
-    five painted hangings side by side in one picture; each follows a little after the one nearer the middle, and its foot trails behind its top */
- (x,y,w,h,k)=>{const im=I.latkan;if(k>=1||!im)return;
-  const iw=im.width/5,sw=h*1.06*iw/im.height,N=Math.round(w*.5/(sw*.6)),step=.5/N,edge=.5*sw/w+.03,pos=(f,q)=>{const e=ease(clamp(q));return f*(1-e)-edge*e}; /* distance from the side edge, share of width */
-  /* cloth on both sides first, then the hangings, then the top edge, so nothing is cut at the middle */
-  for(const layer of[0,1,2])for(const s of[-1,1]){const X=f=>s<0?x+w*f:x+w*(1-f),tp=pos(.5,k*1.2),ft=pos(.5,k*1.2-.08);
-   if(layer===0){if(clothArt){c.save();c.translate(X(tp),y);c.transform(1,0,(X(ft)-X(tp))/h,1,0,0);c.scale(s,1);c.drawImage(clothArt,0,0,w*.64,h);c.restore()}continue}
-   if(layer===1){
-   const hang=(kind,f,up,i)=>{const q=k*1.2-i*.02,a=pos(f,q),b=pos(f,q-.08);c.save();c.translate(X(a),y);c.transform(1,0,(X(b)-X(a))/h,1,0,0);c.drawImage(im,kind*iw,0,iw,im.height,-sw/2,-h*up,sw,h*1.06);c.restore()};
-   for(let i=N-1;i>=0;i--)hang(i%2?4:1,.5-(i+1.04)*step,[.42,.16,.3,.1][i%4],i); /* gold strings behind */
-   for(let i=N-1;i>=0;i--)hang([0,2,3,2][i%4],.5-(i+.54)*step,[.16,.3,.34,.2][i%4],i); /* lotus buds and tassels in front, ending at different heights */
-   continue}
-   const tw=w*.62,th=tw*I.ltop.height/I.ltop.width;c.save();c.translate(X(tp),y);c.scale(s,1);c.drawImage(I.ltop,0,-h*.012,tw,th);c.restore()}},
+ /* dikh: one painted curtain of flowers, gold strings and tassels, in two halves (cut between the strings, so none is broken).
+    the halves slide apart from the middle and the foot of the cloth trails a little behind the top */
+ (x,y,w,h,k)=>{const L=I.dikhl,R=I.dikhr;if(k>=1||!L||!R)return;
+  const mid=460,s=Math.max(h*1.01/R.height,w*.51/mid),go=q=>(w*.5+30*s)*ease(clamp(q)),tp=go(k*1.12),ft=go(k*1.12-.1),lean=(ft-tp)/h;
+  for(const d of[-1,1]){c.save();c.translate(x+w/2+d*tp,y);c.transform(1,0,d*lean,1,0,0);
+   if(tp>0){const z=w*.05,g=c.createLinearGradient(0,0,-d*z,0);g.addColorStop(0,'rgba(120,78,34,.15)');g.addColorStop(1,'rgba(92,58,24,0)');c.fillStyle=g;c.fillRect(d<0?0:-z,0,z,h)} /* soft shade the cloth throws */
+   const im=d<0?L:R;c.drawImage(im,((d<0?0:448)-mid)*s,0,im.width*s,im.height*s);c.restore()}},
  /* baraat: fireworks open the night */
  (x,y,w,h,k)=>{const a=1-io(seg(k,.3,.85));if(a>0){c.fillStyle=`rgba(20,5,16,${a})`;c.fillRect(x,y,w,h)}c.globalCompositeOperation='lighter';[[.2,.25,0,'255,196,90'],[.82,.2,.2,'255,120,110'],[.86,.46,.42,'255,214,120']].forEach(([px,py,s,col],b)=>{const q=seg(k,s,s+.58),on=1-q**4;if(q<=0||q>=1)return;const R=w*.34*out(q),X=x+w*px,Y=y+h*py;glow(X,Y,w*.42,col,.4*(1-q));for(let i=0;i<44;i++){const an=i*.1428+b,l=R*(.55+.45*Math.abs(Math.sin(i*12.99+b))),dr=q*q*h*.05,p=f=>[X+Math.cos(an)*l*f,Y+Math.sin(an)*l*f+dr*f*f],A=p(.45),B=p(1),g=c.createLinearGradient(...A,...B);g.addColorStop(0,`rgba(${col},0)`);g.addColorStop(1,`rgba(${col},${on})`);c.strokeStyle=g;c.lineWidth=w*.0046;c.beginPath();c.moveTo(...A);c.lineTo(...B);c.stroke();c.fillStyle=`rgba(255,245,215,${on*(.75+.25*Math.sin(i*7+q*20))})`;c.beginPath();c.arc(B[0],B[1],w*.0048,0,7);c.fill()}});c.globalCompositeOperation='source-over'},
  /* hastmelap: nothing in the way, the doors simply open on it */
@@ -81,7 +74,7 @@ const REVEAL=[
 ];
 /* while the dikh curtain is still closed nothing in it moves, so it is drawn once and reused */
 let still;
-function painting(i,x,y,w,h,time){if(i===2&&act===2&&shown===0&&I.latkan&&clothArt){const key=W+'x'+H+'x'+D;if(!still||still.key!==key){const main=c,cv=document.createElement('canvas');cv.width=W*D;cv.height=H*D;c=cv.getContext('2d');c.imageSmoothingQuality='high';c.scale(D,D);paintEvent(i,0,0,W,H,time);c=main;still={key,cv};createImageBitmap(cv).then(b=>{if(still.key===key)still.cv=b})}c.drawImage(still.cv,x,y,w,h);return}paintEvent(i,x,y,w,h,time)}
+function painting(i,x,y,w,h,time){if(i===2&&act===2&&shown===0&&I.dikhl&&I.dikhr){const key=W+'x'+H+'x'+D;if(!still||still.key!==key){const main=c,cv=document.createElement('canvas');cv.width=W*D;cv.height=H*D;c=cv.getContext('2d');c.imageSmoothingQuality='high';c.scale(D,D);paintEvent(i,0,0,W,H,time);c=main;still={key,cv};createImageBitmap(cv).then(b=>{if(still.key===key)still.cv=b})}c.drawImage(still.cv,x,y,w,h);return}paintEvent(i,x,y,w,h,time)}
 function paintEvent(i,x,y,w,h,time){const im=I['p'+i],e=C.events[i],q=FIT[i],n=e.night,col=n?(i===4?'74,28,48':i===1?'30,25,32':'32,8,24'):'255,246,230',k1=i===act?shown:1;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
  const zoom=i===1||i===4?1:1+.07*(1-out(seg(k1,.2,1)));
  if(e.head){const k=Math.max(w/im.width,(.69-e.at)*h/(im.height*(1-e.head)))*zoom,a=im.width*k,b=im.height*k,ty=y+e.at*h-e.head*b;c.fillStyle=`rgb(${col})`;c.fillRect(x,y,w,h);const part=i===1&&k1<1;if(part){cover(I.haveli,x,y,w,h,1.02);c.globalCompositeOperation='multiply';c.fillStyle='#4a4378';c.fillRect(x,y,w,h);c.globalCompositeOperation='source-over';const o=roll(k1)*1.05;c.save();c.beginPath();c.rect(x+w*(.5-o),y,w*2*o,h);c.clip();c.fillStyle=`rgb(${col})`;c.fillRect(x,y,w,h)}
