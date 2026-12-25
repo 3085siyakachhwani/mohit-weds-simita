@@ -32,9 +32,9 @@ const I={},P='images/wc-';
 async function pic(src){const im=new Image();im.src=src;await im.decode();return im}
 const FILES={haveli:'images/haveli.jpg'};
 for(const k of ['street','road','temple','hast'])FILES[k]=P+k+'.jpg';
-for(const k of ['door0','door2','door4','rosette','cloth','rod','fringe','auto','car','crest','rec','vine','vtop','u0','u1','u2','u3'])FILES[k]=P+k+'.webp';
+for(const k of ['door0','door2','door4','rosette','cloth','rod','fringe','auto','car','crest','rec','latkan','ltop','u0','u1','u2','u3'])FILES[k]=P+k+'.webp';
 C.events.forEach((e,i)=>FILES['p'+i]=e.photo);
-const load=()=>Promise.all(Object.entries(FILES).map(async([k,f])=>{let im=await pic(f);/* unpack event photos now, so their first appearance is smooth */if(/^p\d|vine|vtop/.test(k)&&window.createImageBitmap)im=await createImageBitmap(im).catch(()=>im);I[k]=im}));
+const load=()=>Promise.all(Object.entries(FILES).map(async([k,f])=>{let im=await pic(f);/* unpack event photos now, so their first appearance is smooth */if(/^p\d|latkan|ltop/.test(k)&&window.createImageBitmap)im=await createImageBitmap(im).catch(()=>im);I[k]=im}));
 /* ---------- drawing helpers ---------- */
 const cam={x:380,y:500,s:1};let from={...cam};
 const base=()=>H/1000,world=()=>{const hv=H/2/cam.s,y=clamp(cam.y,hv,1000-hv),x=clamp(cam.x,W/2/cam.s,SW-W/2/cam.s);return{x,y}};
@@ -61,19 +61,19 @@ const REVEAL=[
   /* notes and gold sparks rise from where they part */
   for(let j=0;j<16;j++){const q=seg(k,.18+j*.022,.62+j*.022);if(q<=0||q>=1)continue;const sd=j%2?1:-1,X=x+w*(.5+sd*(.05+((j*37)%40)/100)*out(q)),Y=cy+h*(.16-.42*q-((j*53)%20)/200),z=w*(.022+((j*7)%5)*.004);c.globalAlpha=Math.sin(q*Math.PI);c.fillStyle=c.strokeStyle='#f3cf79';c.save();c.translate(X,Y);
    if(j%3){c.beginPath();for(let v=0;v<8;v++){const a=v*.7854,l=v%2?z*.16:z*.8;c.lineTo(Math.cos(a)*l,Math.sin(a)*l)}c.fill()}else{c.rotate(Math.sin(q*6+j)*.2);c.lineWidth=z*.16;c.beginPath();c.ellipse(0,0,z*.5,z*.36,-.4,0,7);c.fill();c.beginPath();c.moveTo(z*.45,-z*.1);c.lineTo(z*.45,-z*1.9);c.quadraticCurveTo(z*.6,-z*1.2,z*1.2,-z*1);c.stroke()}c.restore();c.globalAlpha=1}},
- /* dikh: lotus and jasmine vines hanging in front of ivory cloth, drawn apart from the middle.
-    five painted vines side by side in one picture; each follows a little after the one nearer the middle, and its foot trails behind its top */
- (x,y,w,h,k)=>{const im=I.vine;if(k>=1||!im)return;
+ /* dikh: jasmine strings with lotus buds, gold strings and yarn tassels hanging in front of ivory cloth, drawn apart from the middle.
+    five painted hangings side by side in one picture; each follows a little after the one nearer the middle, and its foot trails behind its top */
+ (x,y,w,h,k)=>{const im=I.latkan;if(k>=1||!im)return;
   const iw=im.width/5,sw=h*1.06*iw/im.height,N=Math.round(w*.5/(sw*.6)),step=.5/N,edge=.5*sw/w+.03,pos=(f,q)=>{const e=ease(clamp(q));return f*(1-e)-edge*e}; /* distance from the side edge, share of width */
-  /* cloth on both sides first, then the vines, then the top edge, so nothing is cut at the middle */
+  /* cloth on both sides first, then the hangings, then the top edge, so nothing is cut at the middle */
   for(const layer of[0,1,2])for(const s of[-1,1]){const X=f=>s<0?x+w*f:x+w*(1-f),tp=pos(.5,k*1.2),ft=pos(.5,k*1.2-.08);
    if(layer===0){if(clothArt){c.save();c.translate(X(tp),y);c.transform(1,0,(X(ft)-X(tp))/h,1,0,0);c.scale(s,1);c.drawImage(clothArt,0,0,w*.64,h);c.restore()}continue}
    if(layer===1){
    const hang=(kind,f,up,i)=>{const q=k*1.2-i*.02,a=pos(f,q),b=pos(f,q-.08);c.save();c.translate(X(a),y);c.transform(1,0,(X(b)-X(a))/h,1,0,0);c.drawImage(im,kind*iw,0,iw,im.height,-sw/2,-h*up,sw,h*1.06);c.restore()};
-   for(let i=N-1;i>=0;i--)hang(i%2?4:1,.5-(i+1.04)*step,[.3,.12,.02,.22][i%4],i); /* jasmine vines behind */
-   for(let i=N-1;i>=0;i--)hang([0,2,3,0,2,3][i%6],.5-(i+.54)*step,[.1,.3,.05,.36,.16,.26][i%6],i); /* lotus vines in front, ending at different heights */
+   for(let i=N-1;i>=0;i--)hang(i%2?4:1,.5-(i+1.04)*step,[.42,.16,.3,.1][i%4],i); /* gold strings behind */
+   for(let i=N-1;i>=0;i--)hang([0,2,3,2][i%4],.5-(i+.54)*step,[.16,.3,.34,.2][i%4],i); /* lotus buds and tassels in front, ending at different heights */
    continue}
-   const tw=w*.62,th=tw*I.vtop.height/I.vtop.width;c.save();c.translate(X(tp),y);c.scale(s,1);c.drawImage(I.vtop,0,-h*.012,tw,th);c.restore()}},
+   const tw=w*.62,th=tw*I.ltop.height/I.ltop.width;c.save();c.translate(X(tp),y);c.scale(s,1);c.drawImage(I.ltop,0,-h*.012,tw,th);c.restore()}},
  /* baraat: fireworks open the night */
  (x,y,w,h,k)=>{const a=1-io(seg(k,.3,.85));if(a>0){c.fillStyle=`rgba(20,5,16,${a})`;c.fillRect(x,y,w,h)}c.globalCompositeOperation='lighter';[[.2,.25,0,'255,196,90'],[.82,.2,.2,'255,120,110'],[.86,.46,.42,'255,214,120']].forEach(([px,py,s,col],b)=>{const q=seg(k,s,s+.58),on=1-q**4;if(q<=0||q>=1)return;const R=w*.34*out(q),X=x+w*px,Y=y+h*py;glow(X,Y,w*.42,col,.4*(1-q));for(let i=0;i<44;i++){const an=i*.1428+b,l=R*(.55+.45*Math.abs(Math.sin(i*12.99+b))),dr=q*q*h*.05,p=f=>[X+Math.cos(an)*l*f,Y+Math.sin(an)*l*f+dr*f*f],A=p(.45),B=p(1),g=c.createLinearGradient(...A,...B);g.addColorStop(0,`rgba(${col},0)`);g.addColorStop(1,`rgba(${col},${on})`);c.strokeStyle=g;c.lineWidth=w*.0046;c.beginPath();c.moveTo(...A);c.lineTo(...B);c.stroke();c.fillStyle=`rgba(255,245,215,${on*(.75+.25*Math.sin(i*7+q*20))})`;c.beginPath();c.arc(B[0],B[1],w*.0048,0,7);c.fill()}});c.globalCompositeOperation='source-over'},
  /* hastmelap: nothing in the way, the doors simply open on it */
@@ -81,7 +81,7 @@ const REVEAL=[
 ];
 /* while the dikh curtain is still closed nothing in it moves, so it is drawn once and reused */
 let still;
-function painting(i,x,y,w,h,time){if(i===2&&act===2&&shown===0&&I.vine&&clothArt){const key=W+'x'+H+'x'+D;if(!still||still.key!==key){const main=c,cv=document.createElement('canvas');cv.width=W*D;cv.height=H*D;c=cv.getContext('2d');c.imageSmoothingQuality='high';c.scale(D,D);paintEvent(i,0,0,W,H,time);c=main;still={key,cv};createImageBitmap(cv).then(b=>{if(still.key===key)still.cv=b})}c.drawImage(still.cv,x,y,w,h);return}paintEvent(i,x,y,w,h,time)}
+function painting(i,x,y,w,h,time){if(i===2&&act===2&&shown===0&&I.latkan&&clothArt){const key=W+'x'+H+'x'+D;if(!still||still.key!==key){const main=c,cv=document.createElement('canvas');cv.width=W*D;cv.height=H*D;c=cv.getContext('2d');c.imageSmoothingQuality='high';c.scale(D,D);paintEvent(i,0,0,W,H,time);c=main;still={key,cv};createImageBitmap(cv).then(b=>{if(still.key===key)still.cv=b})}c.drawImage(still.cv,x,y,w,h);return}paintEvent(i,x,y,w,h,time)}
 function paintEvent(i,x,y,w,h,time){const im=I['p'+i],e=C.events[i],q=FIT[i],n=e.night,col=n?(i===4?'74,28,48':i===1?'30,25,32':'32,8,24'):'255,246,230',k1=i===act?shown:1;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
  const zoom=i===1||i===4?1:1+.07*(1-out(seg(k1,.2,1)));
  if(e.head){const k=Math.max(w/im.width,(.69-e.at)*h/(im.height*(1-e.head)))*zoom,a=im.width*k,b=im.height*k,ty=y+e.at*h-e.head*b;c.fillStyle=`rgb(${col})`;c.fillRect(x,y,w,h);const part=i===1&&k1<1;if(part){cover(I.haveli,x,y,w,h,1.02);c.globalCompositeOperation='multiply';c.fillStyle='#4a4378';c.fillRect(x,y,w,h);c.globalCompositeOperation='source-over';const o=roll(k1)*1.05;c.save();c.beginPath();c.rect(x+w*(.5-o),y,w*2*o,h);c.clip();c.fillStyle=`rgb(${col})`;c.fillRect(x,y,w,h)}
