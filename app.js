@@ -49,6 +49,14 @@ const cover=(im,x,y,w,h,z=1)=>{const k=Math.max(w/im.width,h/im.height)*z,a=im.w
 /* ---------- event paintings and what moves in them ---------- */
 /* which slide each event is on: now, the one it came from, and how far the change between them is (0 → 1) */
 const SL=C.events.map(()=>({now:0,was:-1,q:1,age:0})),MOVE=1.9;
+/* leaving the last event: its picture is kept once, with a long torn-soft lower edge like wet paint, and floats up out of view */
+let lift=null;
+function keepLift(i){const v=document.createElement('canvas');v.width=W*D;v.height=H*1.5*D;const main=c;c=v.getContext('2d');c.imageSmoothingQuality='high';c.scale(D,D);act=i;shown=1;c.fillStyle=`rgb(${COL[i]})`;c.fillRect(0,H-1,W,H*.5+1);painting(i,0,0,W,H,clock);
+ c.globalCompositeOperation='destination-out';const g=c.createLinearGradient(0,H*1.02,0,H*1.5);[[0,0],[.3,.12],[.6,.5],[.85,.88],[1,1]].forEach(([p,a])=>g.addColorStop(p,`rgba(0,0,0,${a})`));c.fillStyle=g;c.fillRect(0,H*1.02,W,H*.5);
+ for(let k=0;k<26;k++){const f=n=>{const s=Math.sin(k*n)*43758.5453;return s-Math.floor(s)},x=W*f(12.9),y=H*(1.2+.3*f(78.2)),R=W*(.12+.2*f(37.7)),b=c.createRadialGradient(x,y,0,x,y,R);b.addColorStop(0,'rgba(0,0,0,.5)');b.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=b;c.fillRect(x-R,y-R,R*2,R*2)}
+ c=main;lift=v}
+/* rose petals pour down with it */
+function shower(q){if(q<=0||q>=1)return;const art=sprites.rose||=PETAL.rose.map(petalArt),u=Math.min(W/375,1.4);for(let i=0;i<46;i++){const r=n=>{const v=Math.sin((i+3)*n)*43758.5453;return v-Math.floor(v)},p=seg(q,r(24.6)*.38,r(24.6)*.38+.6);if(p<=0||p>=1)continue;const z=(11+26*r(37.7)**2)*u,a=r(93.9)*6.28;c.save();c.globalAlpha=Math.min(1,p*8,(1-p)*5)*.95;c.translate(W*(r(12.9)*1.1-.05+.07*Math.sin(p*5+a)),H*(-.08+1.2*(p*.6+p*p*.4)));c.rotate(a+(r(51.3)*5-2.5)*p);c.scale(1,.35+.65*Math.abs(Math.sin(p*5+a)));c.drawImage(art[i%art.length],-z/2,-z/2,z,z);c.restore()}}
 let act=-1,shown=1; /* 0 = hidden, 1 = the picture is fully revealed */
 const glow=(x,y,r,col,a)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(1,`rgba(${col},0)`);c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
 /* what hides each picture and how it moves away; k goes 0 → 1 */
@@ -91,7 +99,7 @@ function paintEvent(i,x,y,w,h,time){const e=C.events[i],col=COL[i],k1=i===act?sh
  if(s.was>=0&&q<1){const o=seg(q,0,.56),g=seg(q,.36,1);couple(i,s.was,x,y,w,h,-dir*.62*o*o,1-ease(seg(o,.35,1)),1-.05*o);couple(i,s.now,x,y,w,h,dir*.6*(1-out(g)),ease(seg(g,0,.5)),1.05-.05*out(g))}
  else couple(i,s.now,x,y,w,h,0,1,zoom);
  /* the lower part melts into the page colour behind the words; higher on the details slide */
- {const lv=j=>j===n-1?[.4,.515]:e.slides[j].big?[.5,.635]:[.56,.7],B=lv(s.now),A=s.was<0?B:lv(s.was),u=lerp(A[0],B[0],mv),v=lerp(A[1],B[1],mv),g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,`rgba(${col},${e.night?.35:.3})`);g.addColorStop(.09,`rgba(${col},0)`);g.addColorStop(u,`rgba(${col},0)`);g.addColorStop((u+v)/2,`rgba(${col},.66)`);g.addColorStop(v,`rgba(${col},.95)`);g.addColorStop(Math.min(.99,v+.06),`rgb(${col})`);c.fillStyle=g;c.fillRect(x,y,w,h)}
+ {const lv=j=>e.slides[j].fade||(j===n-1?[.4,.515]:e.slides[j].big?[.5,.635]:[.56,.7]),B=lv(s.now),A=s.was<0?B:lv(s.was),u=lerp(A[0],B[0],mv),v=lerp(A[1],B[1],mv),g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,`rgba(${col},${e.night?.35:.3})`);g.addColorStop(.09,`rgba(${col},0)`);g.addColorStop(u,`rgba(${col},0)`);g.addColorStop((u+v)/2,`rgba(${col},.66)`);g.addColorStop(v,`rgba(${col},.95)`);g.addColorStop(Math.min(.99,v+.06),`rgb(${col})`);c.fillStyle=g;c.fillRect(x,y,w,h)}
  if(part)c.restore();
  if(s.was>=0&&q<1)sweep(e.fx,q,dir,x,y,w,h);
  REVEAL[i](x,y,w,h,k1,time);c.restore()}
@@ -156,10 +164,13 @@ const S=[
    if(t<5){if(!(i===2&&t>4.4&&open[i]>=1&&W/cam.s<=inner(OPS[i]).w))street(time);if(i===0&&t<2)cloth(1,time);const f=seg(t,4.4,4.95);if(f>0){screen();c.globalAlpha=f;painting(i,0,0,W,H,time);c.globalAlpha=1}}else{screen();painting(i,0,0,W,H,time)}
    if(t<.8&&prevEv>=0&&prevEv!==i){screen();shown=1;c.globalAlpha=1-t/.8;painting(prevEv,0,0,W,H,time);c.globalAlpha=1}
    fall(e.fx,DT,time,true)}})),
-{n:'bless',at:1.5,dur:17,draw(t,time){screen();const im=I.road,w=W*1.06;for(let y=(t*10)%w-w;y<H;y+=w)c.drawImage(im,(W-w)/2,y,w,w+1);
-   const g=c.createLinearGradient(0,0,0,H);[[0,.5],[.14,.93],[.86,.93],[1,.35]].forEach(([p,a])=>g.addColorStop(p,`rgba(255,247,230,${a*seg(t,.2,1.3)})`));c.fillStyle=g;c.fillRect(0,0,W,H);
-   const cw=Math.min(W*.8,H*.37),ch=cw*I.crest.height/I.crest.width;c.globalAlpha=seg(t,.5,1.5);c.drawImage(I.crest,(W-cw)/2,H*.05,cw,ch);c.globalAlpha=1;fall('rose',DT,time);
-   if(t<.9&&prevEv>=0){shown=1;c.globalAlpha=1-t/.9;painting(prevEv,0,0,W,H,time);c.globalAlpha=1}}},
+{n:'bless',at:2.5,dur:18,draw(t,time){screen();const im=I.road,w=W*1.06,go=lift&&!calm?io(seg(t,.1,2.7)):1;
+   /* the view sinks from the last event down to the petal path: the page follows from below */
+   c.save();c.translate(0,H*.55*(1-go));for(let y=(t*10)%w-w-H*.6;y<H;y+=w)if(y>-w-H*.6)c.drawImage(im,(W-w)/2,y,w,w+1);c.restore();
+   const g=c.createLinearGradient(0,0,0,H);[[0,.5],[.14,.93],[.86,.93],[1,.35]].forEach(([p,a])=>g.addColorStop(p,`rgba(255,247,230,${a})`));c.fillStyle=g;c.fillRect(0,0,W,H);
+   const cw=Math.min(W*.8,H*.37),ch=cw*I.crest.height/I.crest.width,q=lift?out(seg(t,1.5,3)):1;c.globalAlpha=q;c.drawImage(I.crest,(W-cw)/2,H*(.05+.05*(1-q)),cw,ch);c.globalAlpha=1;
+   if(go<1&&lift){c.drawImage(lift,0,-go*H*1.5,W,H*1.5);const a=.5*Math.sin(go*Math.PI),y=H*(1.25-1.5*go),b=c.createRadialGradient(W/2,y,0,W/2,y,H*.5);b.addColorStop(0,`rgba(255,232,188,${a})`);b.addColorStop(1,'rgba(255,232,188,0)');c.fillStyle=b;c.fillRect(0,0,W,H)}
+   if(lift)shower(seg(t,.1,3.6));fall('rose',DT,time)}},
  {n:'end',at:4.2,dur:0,draw(t,time){screen();const p=out(seg(t,.5,4.6)),im=I.road,w=W*1.06,h=w,sc=(p*H*1.5+Math.max(0,t-4)*16)%h;for(let y=sc-h;y<H;y+=h)c.drawImage(im,(W-w)/2,y,w,h+1);
    const ch=H*.325,cw=ch*.6,y=lerp(H*1.05,H*.045,p)+Math.sin(time*2)*1.5;
    c.save();c.translate(W/2+Math.sin(p*7)*6*(1-p),y);c.drawImage(I.car,-cw/2,0,cw,ch);c.restore();
@@ -174,7 +185,7 @@ function to(i,settled){if(i<0||i>=S.length)return;from={...cam};prevEv=S[idx].ev
  {const N=S[i],same=N.ev!=null&&N.ev===prevEv;if(prevEv>=0){SL[prevEv].was=-1;SL[prevEv].q=1}if(N.ev!=null){const s=SL[N.ev],old=s.now;s.now=N.sl;s.was=same&&!settled&&!calm&&old!==N.sl&&N.sl>0?old:-1;s.q=s.was<0?1:0}}
  idx=i;t=0;
  if(settled||calm){t=S[i].at;if(S[i].ev==null)Object.assign(cam,i===1?introCam():clothCam());prevEv=-1}
- Object.values(T).forEach(b=>b.classList.remove('on'));$('#prev').disabled=i===0;$('#next').disabled=i===S.length-1}
+ Object.values(T).forEach(b=>b.classList.remove('on'));$('#prev').disabled=i===0;$('#next').disabled=i===S.length-1;lift=null;if(S[i].n==='bless'&&prevEv>=0&&!settled&&!calm)keepLift(prevEv)}
 const next=()=>to(idx+1),prev=()=>to(idx-1,true);
 function setPause(p){paused=p;$('#ply').innerHTML=p?'<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>'}
 function frame(now){DT=Math.min(.1,(now-last)/1000||0);last=now;if(started){clock+=DT;const s=S[idx];
