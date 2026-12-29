@@ -27,11 +27,11 @@ const CONFIG={
      mins = length used for the calendar entry */
   events:[
     {title:"Carnival", day:"Monday", dd:"18", month:"January 2027", time:"12:30 PM", start:"2027-01-18T12:30:00+05:30", mins:180, theme:"Pastel Hues", fx:"pastel", bg:"images/bg-carnival.jpg", slides:[
-      {photo:"images/carnival-1.webp", w:1.06, top:.13, side:"right", big:true, line:"Games, giggles & a whole lot of colour", say:"Before the vows, come be children with us again. Laugh loudly, play freely, and help us begin with joy."},
-      {photo:"images/carnival-2.webp", w:.93, top:.075, fade:[.45,.53]}]},
+      {photo:"images/carnival-2.webp", w:1.08, top:.15, fade:[.545,.635], big:true, line:"Games, giggles & a whole lot of colour", say:"Before the vows, come be children with us again. Laugh loudly, play freely, and help us begin with joy."},
+      {photo:"images/carnival-1.webp", w:.9, top:.07, side:"right"}]},
     {title:"Sangeet", day:"Monday", dd:"18", month:"January 2027", time:"7:30 PM", start:"2027-01-18T19:30:00+05:30", mins:240, theme:"Glitz & Glam", fx:"gold", night:true, bg:"images/bg-sangeet.jpg", slides:[
-      {photo:"images/sangeet-1.webp", w:1.05, top:.14, side:"left", big:true, line:"DJ Gala Night", say:"Every song tonight carries a piece of our story. Come sing it, dance it, and keep the night awake with us."},
-      {photo:"images/sangeet-2.webp", w:.78, top:.065}]},
+      {photo:"images/sangeet-2.webp", w:.96, top:.12, big:true, line:"DJ Gala Night", say:"Every song tonight carries a piece of our story. Come sing it, dance it, and keep the night awake with us."},
+      {photo:"images/sangeet-1.webp", w:.92, top:.065, side:"left"}]},
     {title:"Dikh", day:"Tuesday", dd:"19", month:"January 2027", time:"1:00 PM", start:"2027-01-19T13:00:00+05:30", mins:60, theme:"", fx:"ivory", bg:"images/bg-dikh.jpg", slides:[
       {photo:"images/dikh-1.webp", w:.76, top:.09, big:true, line:"Wrapped in his family's blessings, a son becomes a groom.", say:"As the saafa is tied, every prayer, every smile and every happy tear is for him."},
       {photo:"images/dikh-2.webp", w:.66, top:.065}]},
