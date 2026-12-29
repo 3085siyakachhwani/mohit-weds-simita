@@ -49,8 +49,8 @@ const cover=(im,x,y,w,h,z=1)=>{const k=Math.max(w/im.width,h/im.height)*z,a=im.w
    full pictures (config: head = where the head is in the picture, at = where it goes on the page) fill the width */
 const FIT={4:{w:1.02,h:.42,b:.65}};
 /* the photos of one event follow each other; each new one spreads in like a watercolour wash */
-const HOLD=3.8,SPREAD=1.9,ALB=C.events.map(()=>0);
-function album(i){const n=PICS[i].length,j=Math.floor(ALB[i]/HOLD),has=k=>I[PICS[i][k%n].key]?k%n:0;if(n<2||!j)return[0,0,1,0];const q=clamp((ALB[i]-j*HOLD)/SPREAD);return[has(j),has(j-1),q,ALB[i]-j*HOLD]}
+const HOLDS=PICS.map(p=>p.length===2?5:3.8),SPREAD=1.9,ALB=C.events.map(()=>0);
+function album(i){const HOLD=HOLDS[i],n=PICS[i].length,j=Math.floor(ALB[i]/HOLD),has=k=>I[PICS[i][k%n].key]?k%n:0;if(n<2||!j)return[0,0,1,0];const q=clamp((ALB[i]-j*HOLD)/SPREAD);return[has(j),has(j-1),q,ALB[i]-j*HOLD]}
 const MW=84,MH=126,wet=(()=>{let s=11;const r=()=>(s=(s*16807)%2147483647)/2147483647,v=new Float32Array(MW*MH);for(const[cell,amp]of[[34,.5],[15,.28],[7,.14],[3,.06]]){const gw=Math.ceil(MW/cell)+2,g=Array.from({length:gw*(Math.ceil(MH/cell)+2)},r);for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const a=x/cell,b=y/cell,X=a|0,Y=b|0,f=a-X,k=b-Y,u=f*f*(3-2*f),w=k*k*(3-2*k),p=Y*gw+X;v[y*MW+x]+=amp*((g[p]*(1-u)+g[p+1]*u)*(1-w)+(g[p+gw]*(1-u)+g[p+gw+1]*u)*w)}}
  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)v[y*MW+x]=v[y*MW+x]*.55+.62*Math.hypot((x/MW-.5)*.9,y/MH-.42);const lo=Math.min(...v),hi=Math.max(...v);return v.map(a=>(a-lo)/(hi-lo))})();
 const small=()=>{const a=document.createElement('canvas');a.width=MW;a.height=MH;return a},maskCv=small(),rimCv=small(),maskPx=new ImageData(MW,MH),rimPx=new ImageData(MW,MH),washCv=document.createElement('canvas');
@@ -90,14 +90,12 @@ let still;
 function painting(i,x,y,w,h,time){if(i===2&&act===2&&shown===0&&I.dikhl&&I.dikhr){const key=W+'x'+H+'x'+D;if(!still||still.key!==key){const main=c,cv=document.createElement('canvas');cv.width=W*D;cv.height=H*D;c=cv.getContext('2d');c.imageSmoothingQuality='high';c.scale(D,D);paintEvent(i,0,0,W,H,time);c=main;still={key,cv};createImageBitmap(cv).then(b=>{if(still.key===key)still.cv=b})}c.drawImage(still.cv,x,y,w,h);return}paintEvent(i,x,y,w,h,time)}
 function paintEvent(i,x,y,w,h,time){const im=I['p'+i],e=C.events[i],q=FIT[i],n=e.night,col=n?(i===4?'74,28,48':i===1?'30,25,32':'32,8,24'):'255,246,230',k1=i===act?shown:1;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
  const zoom=i===1||i===4?1:1+.07*(1-out(seg(k1,.2,1)));
- const photo=(p,zoom)=>{const im=I[p.key],k=Math.max(w/im.width,(.69-p.at)*h/(im.height*(1-p.head)))*zoom,a=im.width*k,b=im.height*k,ty=y+p.at*h-p.head*b;c.fillStyle=`rgb(${col})`;c.fillRect(x,y,w,h);const part=i===1&&k1<1;if(part){cover(I.haveli,x,y,w,h,1.02);c.globalCompositeOperation='multiply';c.fillStyle='#4a4378';c.fillRect(x,y,w,h);c.globalCompositeOperation='source-over';const o=roll(k1)*1.05;c.save();c.beginPath();c.rect(x+w*(.5-o),y,w*2*o,h);c.clip();c.fillStyle=`rgb(${col})`;c.fillRect(x,y,w,h)}
+ const photo=(p,zoom)=>{const im=I[p.key];if(p.head==null){const f=p.fit||q;cover(I.hast,x,y,w,h,1.02);const s=Math.min(h*f.h/im.height,w*f.w/im.width)*zoom,a=im.width*s,b=im.height*s;c.drawImage(im,x+(w-a)/2,y+h*f.b-b,a,b);return}const k=Math.max(w/im.width,(.69-p.at)*h/(im.height*(1-p.head)))*zoom,a=im.width*k,b=im.height*k,ty=y+p.at*h-p.head*b;c.fillStyle=`rgb(${col})`;c.fillRect(x,y,w,h);const part=i===1&&k1<1;if(part){cover(I.haveli,x,y,w,h,1.02);c.globalCompositeOperation='multiply';c.fillStyle='#4a4378';c.fillRect(x,y,w,h);c.globalCompositeOperation='source-over';const o=roll(k1)*1.05;c.save();c.beginPath();c.rect(x+w*(.5-o),y,w*2*o,h);c.clip();c.fillStyle=`rgb(${col})`;c.fillRect(x,y,w,h)}
   c.drawImage(im,p.left?x:x+(w-a)/2,ty,a,b);
   {const e1=ty+b,g=c.createLinearGradient(0,e1-h*.07,0,e1);g.addColorStop(0,`rgba(${col},0)`);g.addColorStop(1,`rgb(${col})`);c.fillStyle=g;c.fillRect(x,e1-h*.07,w,h*.07+1)}
   if(ty>y-1){const f=h*(p.fade||.09),g=c.createLinearGradient(0,ty,0,ty+f);g.addColorStop(0,`rgb(${col})`);if(p.fade)g.addColorStop(.6,`rgba(${col},.85)`);g.addColorStop(1,`rgba(${col},0)`);c.fillStyle=g;c.fillRect(x,ty-1,w,f+1)}
   if(part)c.restore()};
- if(e.head){const[now,was,q,age]=album(i);if(q<1&&now!==was){photo(PICS[i][was],1);washIn(q,x,y,w,h*.7,()=>photo(PICS[i][now],1+.05*(1-out(clamp(age/HOLD)))))}else photo(PICS[i][now],now||ALB[i]>HOLD?1+.05*(1-out(clamp(age/HOLD))):zoom)}
- else{cover(I.hast,x,y,w,h,1.02);
-  const s=Math.min(h*q.h/im.height,w*q.w/im.width)*zoom,a=im.width*s,b=im.height*s;c.drawImage(im,x+(w-a)/2,y+h*q.b-b,a,b)}
+ {const[now,was,q,age]=album(i),HOLD=HOLDS[i];if(q<1&&now!==was){photo(PICS[i][was],1);washIn(q,x,y,w,h*.7,()=>photo(PICS[i][now],1+.05*(1-out(clamp(age/HOLD)))))}else photo(PICS[i][now],now||ALB[i]>HOLD?1+.05*(1-out(clamp(age/HOLD))):zoom)}
  /* soft light behind the words */
  const g=c.createLinearGradient(0,y,0,y+h),tp=i===4?.8:1;g.addColorStop(0,`rgba(${col},${.9*tp})`);g.addColorStop(.17,`rgba(${col},${.72*tp})`);g.addColorStop(.27,`rgba(${col},0)`);g.addColorStop(.58,`rgba(${col},0)`);g.addColorStop(.655,`rgba(${col},.93)`);g.addColorStop(1,`rgba(${col},.98)`);c.fillStyle=g;c.fillRect(x,y,w,h);
  REVEAL[i](x,y,w,h,k1,time);c.restore()}
@@ -149,7 +147,7 @@ const S=[
  {n:'intro',at:2.8,dur:13,draw(t,time){const b=introCam();cam.s=b.s;cam.y=500;cam.x=lerp(620,380,out(seg(t,0,3)));closeAll(9);autoX=lerp(-330,193,out(seg(t,.7,3.8)));street(time);auto(time,t<3.6);fall('marigold',DT,time);white(1-seg(t,0,1.1))}},
  {n:'ganesh',at:3.7,dur:12,draw(t,time){travel(clothCam(),t,2.4);closeAll(t);autoX=lerp(193,1700,seg(t,0,3)**1.6);street(time);cloth(io(seg(t,1.9,3.6)),time);if(t<3)auto(time,true);fall('marigold',DT,time)}},
  {n:'invite',at:2.2,dur:15,draw(t,time){travel(clothCam(),t,1.6);closeAll(t);street(time);cloth(t<.9?1-io(seg(t,0,.85)):io(seg(t,.95,2.2)),time);fall('rose',DT,time)}},
- ...C.events.map((e,i)=>({n:'ev'+i,at:6.9,dur:e.more?6.9+HOLD*(e.more.length+1):17,ev:i,draw(t,time){const a=near(i),b=zoomed(i);shown=1;closeAll(t,i);open[i]=io(seg(t,2.3,3.7));act=i;if(t>=6.9)ALB[i]+=DT;const rv=i===4?1:i===1?seg(t,4.5,7.4):i===2?seg(t,5,8.2):seg(t,4.7,7.3);if(t>=.8)shown=rv;
+ ...C.events.map((e,i)=>({n:'ev'+i,at:6.9,dur:e.more?6.9+HOLDS[i]*(e.more.length+1):17,ev:i,draw(t,time){const a=near(i),b=zoomed(i);shown=1;closeAll(t,i);open[i]=io(seg(t,2.3,3.7));act=i;if(t>=6.9)ALB[i]+=DT;const rv=i===4?1:i===1?seg(t,4.5,7.4):i===2?seg(t,5,8.2):seg(t,4.7,7.3);if(t>=.8)shown=rv;
    if(t<3.1)travel(a,t,2.5);else{const z=io(seg(t,3.1,5));go(a,b,z);cam.x=lerp(a.x,b.x,z);const m=(1/a.s-1/cam.s)/(1/a.s-1/b.s);cam.y=lerp(a.y,b.y,clamp(m))}
    if(t<5){if(!(i===2&&t>4.4&&open[i]>=1&&W/cam.s<=inner(OPS[i]).w))street(time);if(i===0&&t<2)cloth(1,time);const f=seg(t,4.4,4.95);if(f>0){screen();c.globalAlpha=f;painting(i,0,0,W,H,time);c.globalAlpha=1}}else{screen();painting(i,0,0,W,H,time)}
    if(t<.8&&prevEv>=0&&prevEv!==i){screen();shown=1;c.globalAlpha=1-t/.8;painting(prevEv,0,0,W,H,time);c.globalAlpha=1}
@@ -168,7 +166,7 @@ const white=a=>{if(a>0){screen();c.fillStyle=`rgba(255,248,230,${a})`;c.fillRect
 /* ---------- player ---------- */
 let idx=0,t=0,DT=0,last=0,clock=0,paused=false,started=false,prevEv=-1;
 $('#bars').innerHTML=S.map(()=>'<span><i></i></span>').join('');const BAR=[...document.querySelectorAll('#bars i')];
-function to(i,settled){if(i<0||i>=S.length)return;from={...cam};prevEv=S[idx].ev??-1;if(prevEv>=0&&ALB[prevEv]>=HOLD&&ALB[prevEv]%HOLD<.2)ALB[prevEv]-=ALB[prevEv]%HOLD+.001; /* leave on the photo that is showing, not on the start of the next change */
+function to(i,settled){if(i<0||i>=S.length)return;from={...cam};prevEv=S[idx].ev??-1;const hd=HOLDS[prevEv];if(prevEv>=0&&ALB[prevEv]>=hd&&ALB[prevEv]%hd<.2)ALB[prevEv]-=ALB[prevEv]%hd+.001; /* leave on the photo that is showing, not on the start of the next change */
  idx=i;t=0;if(S[i].ev!=null)ALB[S[i].ev]=0;
  if(settled||calm){t=S[i].at;if(S[i].ev==null)Object.assign(cam,i===1?introCam():clothCam());prevEv=-1}
  Object.values(T).forEach(b=>b.classList.remove('on'));$('#prev').disabled=i===0;$('#next').disabled=i===S.length-1}
