@@ -61,7 +61,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}a{colo
 .night{color:#fff3dc}.night .hd .script{color:#ffd98a;text-shadow:0 .05em .3em #1a0a20}.night .date b{color:#ffd98a}.night .btn{background:#fff3dc;color:#5a1420}
 
 
-#bars{position:absolute;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));display:flex;gap:4px;opacity:0;transition:opacity .5s}
+#bars{position:absolute;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));display:flex;gap:3px;opacity:0;transition:opacity .5s}
 #bars span{flex:1;height:3px;border-radius:2px;background:rgba(90,30,20,.3);overflow:hidden}#bars i{display:block;height:100%;width:0;background:#fff;box-shadow:0 0 2px #7a1a2b}
 #nav{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;opacity:0;pointer-events:none}
 #nav button,.ui{height:46px;border-radius:23px;background:#4a1a1f;color:#fff3dc;border:1px solid #d9a94c;display:flex;align-items:center;justify-content:center}
@@ -136,3 +136,19 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.400;stro
 
 .credit .ctc{display:flex;flex-wrap:wrap;justify-content:center;gap:0 1.1em}.credit .ctc a{color:inherit;text-decoration:none;white-space:nowrap;padding:.3em 0;pointer-events:auto}
 #tEnd .credit{margin-top:.9em}
+
+/* event slides: words under the photo */
+.ev .ft>*{max-width:92%}
+.ev.say .ft{gap:.3em;bottom:calc(5.9em + env(safe-area-inset-bottom))}
+.ev.say .script{font-size:5.300em;line-height:1.02;color:#8f1c30}
+.ev .chap{font-size:1.02em;font-weight:700;letter-spacing:.24em;text-transform:uppercase;padding-left:.24em;color:#8a5a18}
+.ev .chap::before,.ev .chap::after{content:"◆";font-size:.55em;vertical-align:.3em;margin:0 1.2em;color:#c99a4a}
+.ev.say .rule{margin:.35em 0 .5em;width:12em}
+.ev.say .ln{font-size:1.5em;font-weight:700;line-height:1.2}
+.ev.say .note{font-size:1.34em;font-style:italic;font-weight:700;line-height:1.3;max-width:16.5em}
+.ev.det .ft{gap:.42em}
+.ev .join{font-size:1.1em;font-style:italic;font-weight:700;letter-spacing:.06em}
+.ev.det .script{font-size:4em;line-height:1;color:#8f1c30;margin-bottom:.06em}
+.ev.det .btns{margin-top:.25em}
+.night.ev .script{color:#ffd98a;text-shadow:0 .05em .3em #1a0a20}.night .chap{color:#f3cf79}
+.ev.say .rule:first-child+.note{font-size:1.62em}.ev.say .ft:has(>.rule:first-child){bottom:calc(6.6em + env(safe-area-inset-bottom))}
