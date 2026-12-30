@@ -37,9 +37,24 @@ const FILES={haveli:'images/haveli.jpg'};
 for(const k of ['street','road','temple'])FILES[k]=P+k+'.jpg';
 for(const k of ['door0','door2','door4','rosette','cloth','rod','fringe','auto','car','crest','rec','dikhl','dikhr','u0','u1','u2','u3'])FILES[k]=P+k+'.webp';
 C.events.forEach((e,i)=>{FILES['b'+i]=e.bg;FILES['p'+i+'_0']=e.slides[0].photo});
-/* the photos of the later slides load behind the scenes */
-const loadMore=async()=>{for(const[i,e]of C.events.entries())for(let j=1;j<e.slides.length;j++)try{const im=await pic(e.slides[j].photo);I['p'+i+'_'+j]=window.createImageBitmap?await createImageBitmap(im).catch(()=>im):im}catch(e){}};
-const load=()=>Promise.all(Object.entries(FILES).map(async([k,f])=>{let im=await pic(f);/* unpack event photos now, so their first appearance is smooth */if(/^[pb]\d|^rec$|haveli|dikhl|dikhr/.test(k)&&window.createImageBitmap)im=await createImageBitmap(im).catch(()=>im);I[k]=im}));
+/* every picture is unpacked in the background and kept only as large as this screen needs, so nothing has to be unpacked or shrunk while a scene plays */
+const tall=()=>innerWidth<600&&!(screen.width>=600)?H:Math.max(H,Math.min(screen.height||900,1100)); /* the tallest this window can become */
+const need=(k,w,h)=>{const d=Math.min(devicePixelRatio||1,2),Hs=tall(),Ws=Math.max(W,Hs>H?Math.min(560,Hs*.62):0),u=Hs/1000*1.3,r=w/h;
+ return d*(k==='temple'||k==='haveli'?Math.max(Ws,Hs*r)*1.05:/^b\d/.test(k)?Math.max(Ws*1.2,Hs*.8*r):/^p\d/.test(k)?Ws*1.1:({road:Ws*1.06,crest:Ws*.8,rec:Ws,auto:374*u,cloth:400*u,fringe:400*u,rod:580*u,car:Hs*.2})[k]||1e5)};
+async function art(k,src){let im;try{const b=await(await fetch(src)).blob();im=await createImageBitmap(b)}catch(e){return pic(src)}
+ const w=Math.round(need(k,im.width,im.height));if(w<im.width*.87)try{const s=await createImageBitmap(im,{resizeWidth:w,resizeHeight:Math.round(w*im.height/im.width),resizeQuality:'high'});if(s.width===w){im.close();im=s}else s.close()}catch(e){}
+ return im}
+/* the long street is cut into pieces: phones cannot hold one picture that wide, and only the pieces in view are drawn */
+async function pieces(im){const n=Math.ceil(im.width/1500),out=[],q=Math.min(1,tall()*1.3*Math.min(devicePixelRatio||1,2)/im.height);
+ for(let i=0;i<n;i++){const a=Math.round(i*im.width/n),b=Math.min(im.width,Math.round((i+1)*im.width/n)+4),v=document.createElement('canvas');v.width=Math.round((b-a)*q);v.height=Math.round(im.height*q);const g=v.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,a,0,b-a,im.height,0,0,v.width,v.height);
+  const m=window.createImageBitmap?await createImageBitmap(v).catch(()=>v):v;out.push({im:m,x:a/im.width*SW,w:(b-a)/im.width*SW})}
+ im.close&&im.close();return out}
+/* the haveli at night, tinted once */
+function night(im){const v=document.createElement('canvas');v.width=im.width;v.height=im.height;const g=v.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='multiply';g.fillStyle='#4a4378';g.fillRect(0,0,v.width,v.height);return window.createImageBitmap?createImageBitmap(v).catch(()=>v):v}
+/* freshly loaded pictures are handed to the graphics chip one per frame, under the scene, before they are needed */
+const warm=[];
+const loadMore=async()=>{for(const[i,e]of C.events.entries())for(let j=1;j<e.slides.length;j++)try{const k='p'+i+'_'+j;I[k]=await art(k,e.slides[j].photo);warm.push(I[k])}catch(e){}};
+const load=()=>Promise.all(Object.entries(FILES).map(async([k,f])=>{let im=await art(k,f);if(k==='street'){I.street=await pieces(im);I.street.forEach(p=>warm.push(p.im));return}if(k==='haveli')im=await night(im);I[k]=im;warm.push(im)}));
 /* ---------- drawing helpers ---------- */
 const cam={x:380,y:500,s:1};let from={...cam};
 const base=()=>H/1000,world=()=>{const hv=H/2/cam.s,y=clamp(cam.y,hv,1000-hv),x=clamp(cam.x,W/2/cam.s,SW-W/2/cam.s);return{x,y}};
@@ -92,7 +107,7 @@ const COL=['255,246,230','30,25,32','255,246,230','32,8,24','74,28,48'];
 function couple(i,j,x,y,w,h,dx,a,z){const im=I['p'+i+'_'+j],s=C.events[i].slides[j];if(!im||a<=0)return;const cw=s.w*Math.min(w,h*.57)*z,ch=cw*im.height/im.width,wide=Math.max(0,(w-Math.min(w,h*.57))/2);
  const X=s.side==='right'?x+w-cw+w*.012+(cw<w*.9?-0:0):s.side==='left'?x-w*.012:x+(w-cw)/2;c.globalAlpha=a;c.drawImage(im,X+dx*w,y+s.top*h-(z-1)*ch*.4,cw+(s.side&&wide?wide*.02:0),ch);c.globalAlpha=1}
 function paintEvent(i,x,y,w,h,time){const e=C.events[i],col=COL[i],k1=i===act?shown:1,s=SL[i],n=e.slides.length,q=s.q,mv=io(q);c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.fillStyle=`rgb(${col})`;c.fillRect(x,y,w,h);
- const part=i===1&&k1<1;if(part){cover(I.haveli,x,y,w,h,1.02);c.globalCompositeOperation='multiply';c.fillStyle='#4a4378';c.fillRect(x,y,w,h);c.globalCompositeOperation='source-over';const o=roll(k1)*1.05;c.save();c.beginPath();c.rect(x+w*(.5-o),y,w*2*o,h);c.clip();c.fillStyle=`rgb(${col})`;c.fillRect(x,y,w,h)}
+ const part=i===1&&k1<1;if(part){cover(I.haveli,x,y,w,h,1.02);const o=roll(k1)*1.05;c.save();c.beginPath();c.rect(x+w*(.5-o),y,w*2*o,h);c.clip();c.fillStyle=`rgb(${col})`;c.fillRect(x,y,w,h)}
  /* the same background for every slide; the view glides a little further along it each time */
  {const im=I['b'+i],k=Math.max(w*1.2/im.width,.8*h/im.height),a=im.width*k,b=im.height*k,at=j=>.5+(j-(n-1)/2)*.8/Math.max(1,n-1),p=s.was<0?at(s.now):lerp(at(s.was),at(s.now),mv);c.drawImage(im,x-(a-w)*p,y,a,b)}
  const zoom=1+.05*(1-out(seg(k1,.2,1))),dir=s.was>s.now?-1:1;
@@ -113,7 +128,7 @@ const paths=OPS.map(p=>{if(p.type==='door')return new Path2D(archD(p.x,p.y0,p.hw
 const inner=p=>p.type==='round'?{x:p.x,y:(p.y0+p.y1)/2,w:p.hw*1.38,h:p.hw*1.38}:p.type==='door'?{x:p.x,y:(p.y0+p.hw+p.y1)/2,w:p.hw*1.9,h:p.y1-p.y0-p.hw}:{x:p.x,y:(p.y0+p.y1)/2,w:p.hw*2,h:p.y1-p.y0};
 const near=i=>({x:OPS[i].x,y:OPS[i].type==='round'?440:640,s:Math.max(base()*1.3,W/620)}),zoomed=i=>{const r=inner(OPS[i]);return{x:r.x,y:r.y,s:Math.max(W/r.w,H/r.h)}};
 const clothCam=()=>({x:1060,y:500,s:base()}),introCam=()=>({x:380,y:500,s:base()});
-function street(time){setWorld();c.drawImage(I.street,0,0,SW,1000);
+function street(time){setWorld();{const v=world().x,m=W/2/cam.s+4;for(const p of I.street)if(p.x<v+m&&p.x+p.w>v-m)c.drawImage(p.im,p.x,0,p.w,1000)}
  for(let i=0;i<6;i++){const x=(i*760+time*26)%SW,y=48+(i%3)*20+Math.sin(time*2+i)*3;c.strokeStyle='#5b4a4a';c.lineWidth=2;const f=Math.sin(time*7+i)*5;c.beginPath();c.moveTo(x-10,y-f);c.quadraticCurveTo(x-4,y-4,x,y);c.quadraticCurveTo(x+4,y-4,x+10,y-f);c.stroke()}
  const wd=world();OPS.forEach((p,i)=>{if(Math.abs(p.x-wd.x)<W/2/cam.s+260)opening(i,open[i],time)})}
 const open=[0,0,0,0,0];
@@ -150,7 +165,7 @@ function travel(b,t,d=2.6){const far=Math.abs(from.x-b.x)>30,z=io(seg(t,0,far?d*
 const closeAll=(t,not=-1)=>open.forEach((o,i)=>{if(i!==not)open[i]=Math.min(o,1-io(seg(t,.4,1.7)))});
 const S=[
  {n:'temple',at:1.1,dur:8,draw(t,time){screen();const p=out(seg(t,0,4)),z=lerp(1.05,1,p);const im=I.temple,k=Math.max(W/im.width,H/im.height)*z,w=im.width*k,h=im.height*k;/* the tip of the dome is 47% down the picture: keep it below the words */
-   const tip=T.temple.offsetTop+T.temple.offsetHeight+H*.025;c.drawImage(im,(W-w)/2,clamp(tip-h*.47,H-h,0),w,h);
+   const tip=TIP;c.drawImage(im,(W-w)/2,clamp(tip-h*.47,H-h,0),w,h);
    c.save();c.globalCompositeOperation='lighter';for(let i=0;i<9;i++){const a=.35+i*.3+Math.sin(time*.2+i)*.03,l=H*.95;c.fillStyle=`rgba(255,240,190,${.05+.03*Math.sin(time*.7+i)})`;c.beginPath();c.moveTo(W/2,-20);c.lineTo(W/2+Math.cos(a)*l,Math.sin(a)*l);c.lineTo(W/2+Math.cos(a+.11)*l,Math.sin(a+.11)*l);c.fill()}c.restore();
    const v=seg(t,.4,1.2)*.62,g=c.createLinearGradient(0,0,0,H*.5);g.addColorStop(0,`rgba(255,246,220,${v*.7})`);g.addColorStop(.7,`rgba(255,246,220,${v})`);g.addColorStop(1,'rgba(255,246,220,0)');c.fillStyle=g;c.fillRect(0,0,W,H*.5);fall('marigold',DT,time)}},
  {n:'intro',at:2.8,dur:13,draw(t,time){const b=introCam();cam.s=b.s;cam.y=500;cam.x=lerp(620,380,out(seg(t,0,3)));closeAll(9);autoX=lerp(-330,193,out(seg(t,.7,3.8)));street(time);auto(time,t<3.6);fall('marigold',DT,time);white(1-seg(t,0,1.1))}},
@@ -188,18 +203,24 @@ function to(i,settled){if(i<0||i>=S.length)return;from={...cam};prevEv=S[idx].ev
  Object.values(T).forEach(b=>b.classList.remove('on'));$('#prev').disabled=i===0;$('#next').disabled=i===S.length-1;lift=null;if(S[i].n==='bless'&&prevEv>=0&&!settled&&!calm)keepLift(prevEv)}
 const next=()=>to(idx+1),prev=()=>to(idx-1,true);
 function setPause(p){paused=p;$('#ply').innerHTML=p?'<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>'}
-function frame(now){DT=Math.min(.1,(now-last)/1000||0);last=now;if(started){clock+=DT;const s=S[idx];
+/* if this screen cannot keep up, the picture is drawn a little less finely instead of stuttering */
+let slow=0,seen=0;
+function pace(ms){if(ms>250||document.hidden){slow=seen=0;return}seen++;if(ms>24)slow++;if(seen>=90){if(slow>36&&D>1.25){maxD=Math.max(1.25,D-(D>1.5?.5:.25));D=Math.min(D,maxD);cv.width=W*D;cv.height=H*D;c.imageSmoothingQuality='medium'}slow=seen=0}}
+function frame(now){const ms=now-last;DT=Math.min(.05,ms/1000||0);last=now;if(started&&!warm.length)pace(ms);
+ if(warm.length){const m=warm.shift();screen();c.drawImage(m,0,0,W,H)}
+ if(started){clock+=DT;const s=S[idx];
   if(!paused||t<s.at+.01)t+=DT; /* pausing stops the slideshow, never half-way through a move */
-  s.draw(t,clock);T[s.n].classList.toggle('on',t>=s.at);BAR.forEach((b,i)=>b.style.width=(i<idx?100:i>idx?0:s.dur?clamp(t/s.dur)*100:100)+'%');if(s.dur&&t>=s.dur&&!paused)next()}
+  s.draw(t,clock);T[s.n].classList.toggle('on',t>=s.at);BAR.forEach((b,i)=>{const v=i<idx?1:i>idx?0:s.dur?clamp(t/s.dur):1;if(b.v!==v)b.style.transform=`scaleX(${b.v=v})`});if(s.dur&&t>=s.dur&&!paused)next()}
  requestAnimationFrame(frame)}
 /* ---------- layout ---------- */
 function fit(b,em,h){b.style.fontSize=em+'px';const f=b.firstElementChild,l=b.lastElementChild;for(let k=0;k<34&&(l.offsetTop+l.offsetHeight-f.offsetTop>h||[...b.children].some(x=>x.scrollWidth>b.clientWidth+1));k++){em*=.965;b.style.fontSize=em+'px'}}
-function layout(){W=stage.clientWidth;H=stage.clientHeight;D=Math.min(devicePixelRatio||1,2);cv.width=W*D;cv.height=H*D;c.imageSmoothingQuality='high';
+let TIP=0,maxD=2;
+function layout(){W=stage.clientWidth;H=stage.clientHeight;D=Math.min(devicePixelRatio||1,maxD);cv.width=W*D;cv.height=H*D;c.imageSmoothingQuality='medium';
  const em=Math.min(W/24.5,H/50),k=base();$('#cover').style.fontSize=em+'px';
  const put=(b,x,y,w,h)=>Object.assign(b.style,{left:W/2+(x)*k+'px',top:y*k+'px',width:w*k+'px',height:h*k+'px'});
  put(T.intro,-165,262,330,372);fit(T.intro,330*k/19.5,372*k);
  for(const b of[T.ganesh,T.invite]){put(b,-140,330,280,480);fit(b,280*k/18.2,480*k)}
- T.temple.style.fontSize=em+'px';for(const k in T)if(k.startsWith('ev'))T[k].style.fontSize=em+'px';fit(T.bless,em*1.06,T.bless.clientHeight);{const b=T.end,h=b.clientHeight;b.style.justifyContent='flex-start';fit(b,em,h*.9);b.style.justifyContent=''}}
+ T.temple.style.fontSize=em+'px';TIP=T.temple.offsetTop+T.temple.offsetHeight+H*.025;for(const k in T)if(k.startsWith('ev'))T[k].style.fontSize=em+'px';fit(T.bless,em*1.06,T.bless.clientHeight);{const b=T.end,h=b.clientHeight;b.style.justifyContent='flex-start';fit(b,em,h*.9);b.style.justifyContent=''}}
 /* ---------- music: an mp3 if given, otherwise a soft generated melody ---------- */
 const M={on:true,el:null,ctx:null};
 function music(on){M.on=on;$('#snd').classList.toggle('off',!on);

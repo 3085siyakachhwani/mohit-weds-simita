@@ -62,7 +62,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}a{colo
 
 
 #bars{position:absolute;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));display:flex;gap:3px;opacity:0;transition:opacity .5s}
-#bars span{flex:1;height:3px;border-radius:2px;background:rgba(90,30,20,.3);overflow:hidden}#bars i{display:block;height:100%;width:0;background:#fff;box-shadow:0 0 2px #7a1a2b}
+#bars span{flex:1;height:3px;border-radius:2px;background:rgba(90,30,20,.3);overflow:hidden}#bars i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:0 50%;background:#fff;box-shadow:0 0 2px #7a1a2b}
 #nav{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;opacity:0;pointer-events:none}
 #nav button,.ui{height:46px;border-radius:23px;background:#4a1a1f;color:#fff3dc;border:1px solid #d9a94c;display:flex;align-items:center;justify-content:center}
 #nav button{min-width:46px;padding:0 13px;font-weight:700;letter-spacing:.1em}#next{padding:0 16px 0 24px!important;gap:6px}
